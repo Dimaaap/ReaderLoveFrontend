@@ -34,7 +34,8 @@ export default function ReadingSession({
     <div className="relative">
       <div
         onClick={onTogglePopup}
-        className={`flex items-center justify-between p-3.5 bg-[#171416] hover:bg-[#1C181B] transition-all rounded-xl border gap-3 cursor-pointer group ${
+        className={`flex items-center justify-between p-3.5 bg-[#171416] hover:bg-[#1C181B] transition-all rounded-xl border gap-3 
+          cursor-pointer group ${
           isOpen ? "border-[#FF4B6B]/40 bg-[#1C181B]" : "border-zinc-800/60"
         }`}
       >

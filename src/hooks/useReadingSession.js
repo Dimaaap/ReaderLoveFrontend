@@ -5,6 +5,7 @@ import { useQueryClient } from "@tanstack/react-query"
 import { useAuth } from "./useAuth"
 import { AllLinks } from "../utils"
 
+export const STREAK_QUERY_KEY = ["reading-streak"]
 
 const getErrorMessage = async (response, fallback) => {
     const data = await response.json().catch(() => ({}))
@@ -55,6 +56,9 @@ export const useReadingSession = ({ book, bookSlug } = {}) => {
             }),
             queryClient.invalidateQueries({
                 queryKey: ["user-goals", username]
+            }),
+            queryClient.invalidateQueries({
+                queryKey: STREAK_QUERY_KEY
             })
         ];
 
@@ -81,6 +85,7 @@ export const useReadingSession = ({ book, bookSlug } = {}) => {
                 AllLinks.readingSessions.CREATE_READING_SESSION, {
                     method: "POST",
                     headers: {"Content-Type": "application/json"},
+                    credentials: "include",
                     body: JSON.stringify({
                         username,
                         book_id: book.id,
@@ -131,6 +136,7 @@ export const useReadingSession = ({ book, bookSlug } = {}) => {
                     headers: {
                         "Content-Type": "application/json"
                     },
+                    credentials: "include",
                     body: JSON.stringify({
                         end_page: endPage,
                         ended_at: new Date().toISOString()
@@ -171,7 +177,10 @@ export const useReadingSession = ({ book, bookSlug } = {}) => {
         try {
             const response = await fetch(
                 AllLinks.readingSessions.PAUSE_SESSION(sessionId),
-                { method: "POST" }
+                {
+                    method: "POST",
+                    credentials: "include",
+                }
             );
 
             if (!response.ok) {
@@ -209,7 +218,10 @@ export const useReadingSession = ({ book, bookSlug } = {}) => {
         try {
             const response = await fetch(
                 AllLinks.readingSessions.RESUME_SESSION(sessionId),
-                { method: "POST" }
+                {
+                    method: "POST",
+                    credentials: "include",
+                }
             );
 
             if (!response.ok) {

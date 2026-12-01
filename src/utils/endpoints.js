@@ -137,6 +137,27 @@ const Geography = {
     GET_GEOGRAPHY_STATS: (username, bookStatus="all") => `${BASE_BACKEND_URL}/countries/geography/${username}?book_status=${bookStatus}`
 }
 
+const ReadingStreak = {
+    MY_STREAK: (withRelations = true) => `${BASE_BACKEND_URL}/reading_streaks/?with_realtions=${withRelations}`,
+    CREATE_STREAK: `${BASE_BACKEND_URL}/reading_streaks/`,
+    UPDATE_GOAL: `${BASE_BACKEND_URL}/reading_streaks/goal`,
+    ADD_FREEZES: (amount = 1) => `${BASE_BACKEND_URL}/reading_streaks/freezes/add?amount=${amount}`,
+    RESET_STREAK: `${BASE_BACKEND_URL}/reading_streaks/reset`,
+    FREEZE_DAYS: (startDate, endDate) => {
+        const params = new URLSearchParams();
+        if (startDate) {
+            params.set("start_date", startDate);
+        } 
+        if (endDate) {
+            params.set("end_date", endDate);
+        }
+        const query = params.toString();
+        return `${BASE_BACKEND_URL}/reading_streaks/freezes/${query ? `?${query}` : ""}`
+    },
+    CREATE_FREEZE_DAY: (frozenDate, source="manual") => 
+        `${BASE_BACKEND_URL}/reading_streaks/freezes/?frozen_date=${encodeURIComponent(frozenDate)}&source=${encodeURIComponent(source)}`
+}
+
 export const AllLinks = {
     socialLinks: SocialLinks,
     reviews: Reviews,
@@ -157,5 +178,6 @@ export const AllLinks = {
     changelog: Changelog,
     bookCollections: BookCollections,
     readingCycles: ReadingCycles,
-    geography: Geography
+    geography: Geography,
+    readingStreaks: ReadingStreak
 }

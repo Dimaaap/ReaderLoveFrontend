@@ -2,6 +2,7 @@
 
 import { ReadingBooksInMonth, Sidebar } from "@/components";
 import { ReadingCalendar } from "@/components/shared/ReadingCalendar";
+import { ReadingStreakCard } from "@/components/shared/ReadingStreakCard";
 import { withAuth } from "@/components/WithAuth"
 import { useAuth } from "@/hooks/useAuth";
 import { useMonthlySessions } from "@/hooks/useMonthlySessions";
@@ -55,6 +56,7 @@ function ReadingSessionsContent() {
 
             <main className="flex-1 h-full overflow-y-auto p-8 text-white">
                 <div className="max-w-6xl mx-auto flex flex-col gap-8">
+                    <ReadingStreakCard />
                     <div>
                         <h1 className="text-3xl font-bold trackint-tight">Календар читання</h1>
                         <p className="text-sm text-zinc-400 mt-1">
