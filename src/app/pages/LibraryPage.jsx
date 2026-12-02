@@ -21,6 +21,7 @@ import { Group } from 'lucide-react';
 import { CollectionModal } from '@/components/modals/CollectionModal';
 import { ChangeBookCoverModal } from '@/components/modals/ChangeBookCoverModal';
 import toast, { Toaster } from 'react-hot-toast';
+import { ReadingStreakCard } from '@/components/shared/ReadingStreakCard';
 
 function MeContent() {
 
@@ -86,7 +87,10 @@ function MeContent() {
       
       <Sidebar username="Dima" />
       { addBookModalOpen && <AddBookModal /> }
-      { startReadingSessionOpen && currentBook && <StartReadingSessionModal book={ currentBook } firstSession={ !currentBook?.last_read_page } /> }
+      { startReadingSessionOpen && currentBook && <StartReadingSessionModal 
+        book={ currentBook } 
+        firstSession={ !currentBook?.last_read_page }
+       /> }
       { bookFiltersModalOpen && <BookFiltersModal /> }
       { bookSortingModalOpen && <BooksOrderModal /> }
       { changeCoverModalOpen && selectedBookForCover && (
@@ -121,7 +125,8 @@ function MeContent() {
       <Toaster position="bottom-right" />
       
       <main className="flex-1 h-full overflow-y-auto p-8 text-white">
-        <div className="flex items-center justify-between mb-8">
+        <ReadingStreakCard compact={ true } />
+        <div className="flex items-center justify-between mb-8 mt-5">
             <h1 className="text-3xl font-bold tracking-tight">Моя бібліотека</h1>
             <div className="flex items-center gap-6">
               

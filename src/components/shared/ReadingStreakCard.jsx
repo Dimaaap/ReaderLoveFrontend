@@ -3,7 +3,7 @@
 import { useState } from "react"
 import { useAuth } from "@/hooks/useAuth";
 import { useCreateFreezeDay, useReadingStreak } from "../../hooks/useReadingStreak";
-import { Award, CheckCircle2, Flame, Settings, Snowflake } from "lucide-react";
+import { Award, CheckCircle2, Flame, Settings, Snowflake, Trophy } from "lucide-react";
 import StreakGoalModal from "../modals/StreakGoalModals";
 
 
@@ -30,24 +30,17 @@ export const ReadingStreakCard = ({ compact=false }) => {
     }
 
     if (isError || !streak) {
-        return (
-            <div className="rounded-2xl border border-white/10 bg-[#141418] p-4 text-xs text-zinc-400">
-                { console.log(`STREAK: ${streak}`) }
-                { console.log(user) }
-                Серія читання поки недоступна
-            </div>
-            );
+        return null;
     }
 
     const unitLabel = streak.goal_type === "pages" ? "стор." : "хв";
     const currentProgress = streak.today_progress ?? 0;
     const goalValue = Math.max(1, streak.daily_goal_value ?? 1);
     const progressPercent = Math.min(100, Math.round((currentProgress / goalValue) * 100))
-
-    const unlockedMilestones = Array.isArray(streak.milestones) ? streak.milestones : [];
+    const freezesCount = streak.freezes_available ?? 0;
 
     const handleFreezeToday = async () => {
-        if (!streak.freezes_available || streak.freezes_available <= 0) return;
+        if (freezesCount <= 0 || isFreezing) return;
 
         await createFreeze({ 
             frozenDate: getTodayIsolate(),
@@ -58,50 +51,27 @@ export const ReadingStreakCard = ({ compact=false }) => {
     if (compact) {
         return (
             <>
-                <div className="rounded-xl border border-white/10 bg-[#16161b] p-3.5 text-zinc-100">
-                    <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-2.5">
-                            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-amber-500/15 text-amber-400">
-                                <Flame className="w-5 h-5" />
-                            </div>
-                            <div>
-                                <div className="flex items-baseline gap-1.5">
-                                    <span className="text-lg font-bold leading-none">
-                                        { streak.current_streak }
-                                    </span>
-                                    <span className="text-xs text-zinc-600">дн. серія</span>
-                                </div>
-                                <p className="mt-1 text-[11px] text-zinc-400">
-                                    Сьогодні: { currentProgress }/{ goalValue } { unitLabel }
-                                </p>
-                            </div>
-                        </div>
-
-                        <button
-                            type="button"
-                            onClick={() => setIsGoalModalOpen(true)}
-                            className="rounded-lg border border-white/10 bg-white/4 p-1.5 text-zinc-400 transition
-                            hover:bg-white/8 hover:text-zinc-100"
-                            title="Налаштувати щоденну мету"
-                        >
-                            <Settings className="h-4 w-4" />
-                        </button>
-                    </div>
-
-                    <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-white/10">
-                        <div
-                            className="h-full rounded-full bg-linear-to-r from-amber-500 to-rose-500 transition-all duration-300"
-                            style={{ width: `${progressPercent}%` }}
-                        />
-                    </div>
-
-                    <div className="mt-2 flex items-center justify-between text-[11px] text-zinc-400">
-                        <span className="inline-flex items-center gap-1 text-sky-300">
-                            <Snowflake className="h-3.5 w-3.5" />
-                            { streak.freezes_available }/{ streak.max_freezes }
+                <div className="flex items-center justify-between gap-2 rounded-xl border border-zinc-800/80 bg-[#141113]
+                px-3 py-2 text-xs text-zinc-200">
+                    <div className="flex itmems-center gap-2">
+                        <Flame className="h-4 w-4 shrink-0 text-amber-400" />
+                        <span className="font-semibold text-white">
+                            { streak.current_streak } дн.
                         </span>
-                        <span>Рекорд: { streak.best_streak } дн.</span>
+                        <span className="text-zinc-500">·</span>
+                        <span className="text-zinc-400">
+                            { currentProgress }/{ goalValue } { unitLabel }
+                        </span>
                     </div>
+
+                    <button 
+                        type="button"
+                        onClick={() => setIsGoalModalOpen(true)}
+                        title="Змінити мету"
+                        className="rounded-lg p-1 text-zinc-400 transition hover:bg-zinc-800 hover:text-white"
+                    >
+                        <Settings className="h-3.5 w-3.5" />
+                    </button>
                 </div>
 
                 <StreakGoalModal 
@@ -115,108 +85,89 @@ export const ReadingStreakCard = ({ compact=false }) => {
     
     return (
         <>
-            <section className="rounded-2xl border border-white/10 bg-[#141418] p-5 text-zinc-100">
-                <div className="flex flex-wrap items-start justify-between gap-4">
-                    <div className="flex items-center gap-3.5">
-                        <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-amber-500/15 text-amber-400">
-                            <Flame className="h-6 w-6" />
-                        </div>
-
-                        <div>
-                            <div className="flex flex-wrap items-center gap-2.5">
-                                <span className="text-2xl font-bold tracking-tight">
-                                    { streak.current_streak }
-                                </span>
-                                <span className="text-sm text-zinc-400">днів поспіль</span>
-
-                                { streak.is_goal_completed_today && (
-                                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2.5
-                                    py-0.5 text-xs font-medium text-emerald-300">
-                                        <CheckCircle2 className="h-3.5 w-3.5" />
-                                        Мета виконана
-                                    </span>
-                                ) }
-                            </div>
-
-                            <p className="mt-1 text-xs text-zinc-400">
-                                Найкраща серія:{" "}
-                                <strong className="font-semibold text-zinc-200">
-                                    { streak.best_streak }
-                                </strong>{" "}
-                                дн.
-                                { streak.last_active_date ? ` · Остання активність: ${ streak.last_active_date }` : "" }
-                            </p>
-                        </div>
+            <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2.5 rounded-xl border border-zinc-800/80
+            bg-[#141113] px-4 py-2.5 text-xs text-zinc-200">
+                <div className="flex items-center gap-2.5">
+                    <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-amber-500/15 text-amber-400">
+                        <Flame className="h-4 w-4" />
                     </div>
 
-                    <button
-                        type="button"
-                        onClick={() => setIsGoalModalOpen(true)}
-                        className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/4
-                        px-3.5 py-2 text-xs font-medium text-zinc-200 transition hover:bg-white/8"
-                    >
-                        <Settings className="h-3.5 w-3.5" />
-                        Змінити мету
-                    </button>
-                </div>
-
-                <div className="mt-4">
-                    <div className="mb-1.5 flex items-center justify-between text-xs">
-                        <span className="text-zinc-300">
-                            Прогрес сьогодні:{" "}
-                            <strong className="font-semibold text-white">
-                                { currentProgress }
-                            </strong>{" "}
-                            / <strong className="font-semibold text-white">{ goalValue }</strong>{" "}
-                            { unitLabel }
+                    <div className="flex items-center gap-2">
+                        <span className="text-sm font-bold text-white">
+                            { streak.current_streak }
                         </span>
-                        <span className="font-medium text-zinc-400">
-                            { progressPercent }%
-                        </span>
-                    </div>
-
-                    <div className="h-2.5 w-full overflow-hidden rounded-full bg-white/10">
-                        <div className="h-full rounded-full bg-linear-to-r from-amber-500 to-rose-500 transition-all duration-300" 
-                            style={{ width: `${ progressPercent }%` }}
-                        />
-                    </div>
-                </div>
-
-                <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-4 text-xs">
-                    <div className="flex flex-wrap items-center gap-2 text-sky-300">
-                        <Snowflake className="h-4 w-4" />
-                        <span>
-                            Заморозки:{" "}
-                            <strong className="font-semibold text-white">
-                                { streak.freezes_available }
-                            </strong>{""}
-                            / { streak.max_freezes }
+                        <span className="text-zinc-400">
+                            { streak.current_streak === 1 
+                            ? "день серії" 
+                            : streak.current_streak >= 2 && streak.current_streak <= 4
+                            ? "дні серії"
+                            : "днів серії" }
                         </span>
 
-                        { !streak.is_goal_completed_today && streak.freezes_available > 0 && (
-                            <button
-                                type="button"
-                                disabled={ isFreezing }
-                                onClick={ handleFreezeToday }
-                                className="ml-1 rounded-lg border border-sky-400/30 bg-sky-500/15 px-2.5
-                                py-1 text-xs font-medium text-sky-200 transition hover:bg-sky-500/25 disabled:opacity-50"
-                            >
-                                { isFreezing ? "Застосування..." : "Заморозити сьогодні" }
-                            </button>
+                        { streak.is_goal_completed_today && (
+                            <span className="inline-flex items-center gap-1 rounded-md bg-emerald-500/15 px-2 py-0.5
+                            text-[11px] font-medium text-emerald-300">
+                                <CheckCircle2 className="h-3 w-3" />
+                                Виконано
+                            </span>
                         ) }
                     </div>
+                </div>
 
-                    <div className="flex items-center gap-1.5 text-zinc-300">
-                        <Award className="h-4 w-4 text-amber-400" />
-                        <span>
-                            Віх відкрито:{" "}
-                            <strong className="font-semibold text-white">
-                                { unlockedMilestones.length }
-                            </strong>
-                        </span>
+                <div className="flex flex-1 max-w-xs min-w-47.5 items-center gap-3">
+                    <div className="w-full">
+                        <div className="mb-1 flex items-center justify-between text-[11px]">
+                            <span className="text-zinc-400">
+                                Сьогодні:{" "}
+                                <strong className="font-semibold text-zinc-100">
+                                    { currentProgress }
+                                </strong>{" "}
+                                / { goalValue } { unitLabel }
+                            </span>
+                            <span className="text-zinc-500">{ progressPercent }%</span>
+                        </div>
+                        <div className="w-full overflow-hidden rounded-full bg-zinc-800 h-1.5">
+                            <div 
+                                className="h-full rounded-full bg-linear-to-r from-amber-400 to-[#FF4B6B] 
+                                transition-all duration-300" 
+                                style={{ width: `${ progressPercent }%` }}
+                            />
+                        </div>
                     </div>
                 </div>
-            </section>
+
+                <div className="flex items-center text-zinc-400 gap-3.5 text-[11px]">
+                    <span className="inline-flex items-center gap-1 text-sky-300" title="Доступні заморозки">
+                        <Snowflake className="h-3.5 w-3.5" />
+                        <strong className="font-semibold text-zinc-100">{ freezesCount }</strong>
+                    </span>
+
+                    { !streak.is_goal_completed_today && freezesCount > 0 && (
+                        <button className="rounded-lg border border-sky-400/25 bg-sky-500/10 px-2 py-1
+                        text-[11px] font-medium text-sky-200 transition hover:bg-sky-500/20 disabled:opacity-50"
+                        type="button"
+                        disabled={ isFreezing }
+                        onClick={ handleFreezeToday }
+                        >
+                            { isFreezing ? "..." : "Заморозити" }
+                        </button>
+                    ) }
+
+                    <span className="hidden items-center gap-1 sm:inline-flex" title="Найкраща серія">
+                        <Trophy className="h-3.5 w-3.5 text-amber-400/80" />
+                        <span>Рекорд: { streak.best_streak }</span>
+                    </span>
+
+                    <button 
+                    type="button"
+                    onClick={() => setIsGoalModalOpen(true)}
+                    className="inline-flex items-center gap-1 rounded-lg border border-zinc-800 bg-zinc-900/80
+                    px-2.5 py-1 text-[11px] font-medium text-zinc-300 transition hover:border-zinc-700 hover:text-white">
+                        <Settings className="h-3.5 w-3.5" />
+                        <span>Мета</span>
+                    </button>
+                </div>
+            </div>
 
             <StreakGoalModal
                 isOpen={ isGoalModalOpen }
