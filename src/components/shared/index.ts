@@ -81,3 +81,5 @@ export * from "./MapContainer"
 export * from "./GeographyHeader"
 export * from "./BookCompletionCelebration"
 export * from "./CalendarDayCell"
+export * from "./ReadingYearHitmap";
+export * from "./ui/reading-year"

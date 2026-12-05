@@ -125,7 +125,7 @@ function MeContent() {
       <Toaster position="bottom-right" />
       
       <main className="flex-1 h-full overflow-y-auto p-8 text-white">
-        <ReadingStreakCard compact={ true } />
+        <ReadingStreakCard />
         <div className="flex items-center justify-between mb-8 mt-5">
             <h1 className="text-3xl font-bold tracking-tight">Моя бібліотека</h1>
             <div className="flex items-center gap-6">
