@@ -19,6 +19,7 @@ import BookCompletionCelebration from "@/components/shared/BookCompletionCelebra
 import RatingModal from "@/components/modals/RatingModal";
 import { useRateBook } from "@/hooks/useRateBook"
 import { useAuth } from "@/hooks/useAuth";
+import { BookSeriesModal } from "@/components/modals/BookSeriesModal";
 
 export default function BookPage({ bookSlug }) {
   const { user } = useAuth();
@@ -28,6 +29,7 @@ export default function BookPage({ bookSlug }) {
   const [isBookCompleted, setIsBookCompleted] = useState(false);
   const [isCyclesModalOpen, setIsCyclesModalOpen] = useState(false);
   const [isRatingModalOpen, setIsRatingModalOpen] = useState(false);
+  const [isSeriesModalOpen, setIsSeriesModalOpen] = useState(false);
 
   const {
     startReadingSessionOpen,
@@ -100,6 +102,7 @@ export default function BookPage({ bookSlug }) {
           activeSessionId={ activeSessionId }
           onOpenCyclesModal={ () => setIsCyclesModalOpen(true) }
           onOpenRating={() => setIsRatingModalOpen(true)}
+          onOpenSeriesShelf={() => setIsSeriesModalOpen(true)}
         />
 
         <BookTabs
@@ -159,6 +162,15 @@ export default function BookPage({ bookSlug }) {
               console.log("error")
             }
           }}
+        />
+      ) }
+
+      { book?.series_id && (
+        <BookSeriesModal
+          isOpen={ isSeriesModalOpen }
+          onClose={ () => setIsSeriesModalOpen(false) }
+          seriesId={ book.series_id }
+          username={ user?.username }
         />
       ) }
 

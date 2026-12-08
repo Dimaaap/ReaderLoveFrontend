@@ -40,3 +40,4 @@ export * from "./ReadingCyclesModal";
 export * from "./HowToReadCalendarModal"
 export * from "./DaysBookModal"
 export * from "./StreakGoalModals";
+export * from "./BookSeriesModal";

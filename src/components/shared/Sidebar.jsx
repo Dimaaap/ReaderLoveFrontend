@@ -8,6 +8,7 @@ import { usePathname } from "next/navigation"
 const sidebarLinks = [
     { name: "Всі сесії", icon: "home.svg", link: "reading-sessions" },
     { name: "Бібліотека", icon: "library.svg", link: "library" },
+    { name: "Серії", icon: "library.svg", link: "series" },
     { name: "Зараз читаю", icon: "book.svg", link: "now-reading" },
     { name: "Статистика", icon: "stats.svg", link: "stats" },
     { name: "Географія", icon: "globe.svg", link: "geography" },

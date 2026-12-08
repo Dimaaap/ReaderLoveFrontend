@@ -1,10 +1,12 @@
 "use client"
 
 import { useState } from "react"
+import { useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
 import { useCreateFreezeDay, useReadingStreak } from "../../hooks/useReadingStreak";
-import { Award, CheckCircle2, Flame, Settings, Snowflake, Trophy } from "lucide-react";
+import { CheckCircle2, Flame, Settings, Snowflake, Trophy } from "lucide-react";
 import StreakGoalModal from "../modals/StreakGoalModals";
+import { AllLinks } from "@/utils";
 
 
 function getTodayIsolate() {
@@ -14,8 +16,11 @@ function getTodayIsolate() {
 
 export const ReadingStreakCard = ({ compact=false }) => {
     const { user } = useAuth();
+    const queryClient = useQueryClient();
 
     const [isGoalModalOpen, setIsGoalModalOpen] = useState(false);
+    const [isRecovering, setIsRecovering] = useState(false);
+
     const { data: streak, isLoading, isError } = useReadingStreak(true, user);
     const { mutateAsync: createFreeze, isPending: isFreezing } = useCreateFreezeDay();
 
@@ -39,6 +44,9 @@ export const ReadingStreakCard = ({ compact=false }) => {
     const progressPercent = Math.min(100, Math.round((currentProgress / goalValue) * 100))
     const freezesCount = streak.freezes_available ?? 0;
 
+    const missedDays = Math.max(0, streak.missed_days ?? 0);
+    const canFreezeMissed = Boolean(streak.can_freeze_missed) && missedDays > 0;
+
     const handleFreezeToday = async () => {
         if (freezesCount <= 0 || isFreezing) return;
 
@@ -46,6 +54,27 @@ export const ReadingStreakCard = ({ compact=false }) => {
             frozenDate: getTodayIsolate(),
             source: "manual"
         })
+    }
+
+    const handleRecoverMissedDays = async () => {
+        if (!canFreezeMissed || isRecovering) return;
+
+        setIsRecovering(true);
+        try {
+            const response = await fetch(AllLinks.readingStreaks.RECOVER_READING_STREAKS, {
+                method: "POST",
+                credentials: "include",
+                headers: {
+                    "Content-Type": "application/json"
+                }
+            })
+
+            if (response.ok) {
+                await queryClient.invalidateQueries({ queryKey: ["reading-streak"] })
+            }
+        } finally {
+            setIsRecovering(false)
+        }
     }
 
     if (compact) {
@@ -73,6 +102,18 @@ export const ReadingStreakCard = ({ compact=false }) => {
                         <Settings className="h-3.5 w-3.5" />
                     </button>
                 </div>
+
+                { canFreezeMissed && (
+                    <button
+                        type="button"
+                        disabled={ isRecovering }
+                        onClick={ handleRecoverMissedDays }
+                        className="w-full rounded-lg border border-sky-400/25 bg-sky-500/15 px-2 py-1 text-[11px] font-medium
+                        text-sky-200 transition hover:bg-sky-500/25 disabled:opacity-50"
+                    >
+                        { isRecovering ? "Заморожуємо..." : `   Заморозити пропущені (${missedDays} дн.)` }
+                    </button>
+                ) }
 
                 <StreakGoalModal 
                     isOpen={ isGoalModalOpen }
@@ -141,6 +182,18 @@ export const ReadingStreakCard = ({ compact=false }) => {
                         <Snowflake className="h-3.5 w-3.5" />
                         <strong className="font-semibold text-zinc-100">{ freezesCount }</strong>
                     </span>
+
+                    { canFreezeMissed && (
+                        <button
+                            type="button"
+                            disabled={ isRecovering }
+                            onClick={ handleRecoverMissedDays }
+                            className="rounded-lg border border-sky-400/35 bg-sky-500/15 px-2.5 py-1 text-[11px]
+                            font-medium text-sky-200 transition hover:bg-sky-500/25 disabled:opacity-50"
+                        >
+                            { isRecovering ? "Заморожуємо..." : `Заморозити ${ missedDays } дн.` }
+                        </button>
+                    ) }
 
                     { !streak.is_goal_completed_today && freezesCount > 0 && (
                         <button className="rounded-lg border border-sky-400/25 bg-sky-500/10 px-2 py-1

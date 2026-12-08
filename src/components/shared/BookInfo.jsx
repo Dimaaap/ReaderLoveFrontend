@@ -5,6 +5,7 @@ import { BOOK_STATUSES, BookSelectPopup } from "../modals/BookSelectPopup";
 import { getDeclension } from "@/utils/declension";
 import { ActiveSessionTimer } from "./ActiveSessionTimer";
 import { FlippingBookCover } from "./FlippingBookCover";
+import Link from "next/link";
 
 export default function BookInfo({
     book,
@@ -23,7 +24,8 @@ export default function BookInfo({
     onResume,
     activeSessionId,
     onOpenCyclesModal,
-    onOpenRating
+    onOpenRating,
+    onOpenSeriesShelf
 }) {
 
     const getImageLink = (link) => {
@@ -64,12 +66,21 @@ export default function BookInfo({
     const activeCycle = cycleHistory?.cycles?.find(c => c.status === "in_progress") || cycleHistory?.cycles?.[0];
     const currentReadNumber = activeCycle?.read_number ?? 1;
 
+    const seriesInfo = book?.series;
+    const rawOrder = book?.series_order;
+    const formattedOrder = rawOrder !== null && rawOrder !== undefined 
+    ? Number.isInteger(Number(rawOrder))
+        ? String(Number(rawOrder))
+        : String(rawOrder)
+    : null;
+
     const showFinishedBadge = bookStatus === "finished";
     const finishedCount = Math.max(1, Number(totalCycles) || 1);
     const readWord = getDeclension(finishedCount, ["разів", "рази", "раз"])
 
     return (
         <div className="flex flex-col gap-6 p-6">
+            { console.log(book) }
             { totalCycles > 1 && (
                 <div className="flex justify-center -mb-2">
                     <button
@@ -161,6 +172,7 @@ export default function BookInfo({
                             </span>
                         </div>
                     </div>
+
                     { activeSession ? (
                          <ActiveSessionTimer
                             sessionId={activeSession.id}
@@ -249,6 +261,39 @@ export default function BookInfo({
                     ) }
                 </div>
             </div>
+
+            { seriesInfo && (
+                        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-500/25
+                        bg-amber-500/5 px-4 py-2.5 text-xs">
+                            <div className="flex flex-wrap items-center gap-2">
+                                <span className="text-zinc-400">Серія:</span>
+                                <Link
+                                    href={`/series/${seriesInfo.slug || seriesInfo.id}`}
+                                    className="font-semibold text-amber-300 hover:text-amber-200 transition-colors"
+                                >
+                                    { seriesInfo.title }
+                                </Link>
+
+                                { formattedOrder && (
+                                    <span className="rounded-md border border-amber-400/25 bg-amber-500/15 px-2
+                                    py-0.5 text-[11px] font-semibold text-amber-200">
+                                        Книга #{ formattedOrder }
+                                    </span>
+                                ) }
+                            </div>
+
+                            { onOpenSeriesShelf && (
+                                <button
+                                    type="button"
+                                    onClick={ onOpenSeriesShelf }
+                                    className="text-[11px] font-medium text-zinc-300 hover:text-white underline underline-offset-4
+                                    cursor-pointer transition-colors"
+                                >
+                                    Усі книги в серії
+                                </button>
+                            ) }
+                        </div>
+                    ) }
 
             {book?.description && (
                 <p className="text-sm font-normal leading-relaxed text-zinc-300">
