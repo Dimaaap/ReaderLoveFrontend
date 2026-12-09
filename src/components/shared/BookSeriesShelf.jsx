@@ -159,6 +159,7 @@ export const BookSeriesShelf = ({ shelf }) => {
                                     </span>
                                 )}
                             </div>
+                            
 
                             <div className="relative z-10 p-2">
                                 <p className="line-clamp-2 text-xs font-medium text-white">
