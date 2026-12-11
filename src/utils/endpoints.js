@@ -155,12 +155,14 @@ const ReadingStreak = {
         return `${BASE_BACKEND_URL}/reading_streaks/freezes/${query ? `?${query}` : ""}`
     },
     CREATE_FREEZE_DAY: (frozenDate, source="manual") => 
-        `${BASE_BACKEND_URL}/reading_streaks/freezes/?frozen_date=${encodeURIComponent(frozenDate)}&source=${encodeURIComponent(source)}`,
-    RECOVER_READING_STREAKS: `${BASE_BACKEND_URL}/reading_streaks/reset`
+        `${BASE_BACKEND_URL}/reading_streak_freeze/?frozen_date=${encodeURIComponent(frozenDate)}&source=${encodeURIComponent(source)}`,
+    RECOVER_READING_STREAKS: `${BASE_BACKEND_URL}/reading_streaks/reset`,
+    RESOLVE_MISSED: `${BASE_BACKEND_URL}/reading_streaks/resolve-missed`
 }
 
 const BookSeries = {
-    GET_USER_SERIES_SHELVES: (username, onlyStarted) => `${BASE_BACKEND_URL}/book_series/shelves/${username}?only_started=${onlyStarted}`,
+    GET_USER_SERIES_SHELVES: (username, onlyStarted, search=null, limit, offset) => 
+        `${BASE_BACKEND_URL}/book_series/shelves/${username}?only_started=${onlyStarted}&search=${search}&limit=${limit}&offset=${offset}`,
     GET_SERIES_SHELF: (seriesId, username) => `${BASE_BACKEND_URL}/book_series/${seriesId}/shelf?username=${username}`,
     GET_ALL_SERIES: (searchQuery=null) => `${BASE_BACKEND_URL}/book_series/?search=${searchQuery}`,
     CREATE_BOOK_SERIA: `${BASE_BACKEND_URL}/book_series/`

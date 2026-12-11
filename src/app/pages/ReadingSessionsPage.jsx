@@ -121,6 +121,7 @@ function ReadingSessionsContent() {
                   currentDate={currentDate}
                   setCurrentDate={setCurrentDate}
                   sessions={sessions}
+                  freezeDays={streak?.freezes || []}
                   isLoading={isLoading}
                   isError={isError}
                   isFetching={isFetching}

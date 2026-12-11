@@ -5,7 +5,14 @@ import {
   DEFAULT_CALENDAR_SETTINGS,
   getDayEmoji,
 } from "@/data/calendarConfig";
-import { BookOpen, Check, HelpCircle, Settings, Star } from "lucide-react";
+import {
+  BookOpen,
+  Check,
+  HelpCircle,
+  Settings,
+  Snowflake,
+  Star,
+} from "lucide-react";
 import Image from "next/image";
 import { useEffect, useMemo, useState } from "react";
 import { HowToReadCalendarModal } from "../modals/HowToReadCalendarModal";
@@ -44,8 +51,12 @@ const getSessionDurationSeconds = (session) => {
   return 0;
 };
 
-const getDateBadgeStyle = (totalSeconds, isToday) => {
+
+const getDateBadgeStyle = (totalSeconds, isToday, isFrozen) => {
   if (!totalSeconds || totalSeconds <= 0) {
+    if (isFrozen) {
+      return "bg-sky-400/90 text-slate-950 font-bold";
+    }
     return isToday
       ? "bg-[#E51937] text-white font-bold"
       : "bg-black/65 text-white/80 font-medium";
@@ -61,6 +72,7 @@ export const ReadingCalendar = ({
   currentDate,
   setCurrentDate,
   sessions = [],
+  freezeDays = [],
   ratings = [],
   isLoading,
   isError,
@@ -104,6 +116,22 @@ export const ReadingCalendar = ({
 
   const todayKey = useMemo(() => formDateKey(new Date()), []);
 
+  const frozenDateSet = useMemo(() => {
+    const set = new Set();
+    if (!Array.isArray(freezeDays)) return set;
+
+    freezeDays.forEach((item) => {
+      const raw =
+        typeof item === "string"
+          ? item
+          : item?.frozen_date || item?.date || item?.day || null;
+      const key = formDateKey(raw);
+      if (key) set.add(key);
+    });
+
+    return set;
+  }, [freezeDays]);
+
   const activeTheme = useMemo(
     () =>
       CALENDAR_THEMES.find((t) => t.id === settings.themeId) ||
@@ -111,7 +139,6 @@ export const ReadingCalendar = ({
     [settings.themeId]
   );
 
-  // Мапа оцінок по днях: dateKey -> [{ id, title, cover, rating }]
   const ratingsByDate = useMemo(() => {
     const map = new Map();
 
@@ -329,7 +356,11 @@ export const ReadingCalendar = ({
       map.set(dateKey, dayEntry);
     });
 
-    const allKeys = new Set([...map.keys(), ...ratingsByDate.keys()]);
+    const allKeys = new Set([
+      ...map.keys(),
+      ...ratingsByDate.keys(),
+      ...frozenDateSet,
+    ]);
     const result = new Map();
 
     allKeys.forEach((dateKey) => {
@@ -372,11 +403,12 @@ export const ReadingCalendar = ({
         ratedBooks: ratedList,
         primaryBook,
         dayRatingBadge: primaryRatingItem ? primaryRatingItem.rating : null,
+        isFrozen: frozenDateSet.has(dateKey),
       });
     });
 
     return result;
-  }, [sessions, bookMilestones, ratingsByDate, settings.bookOrder]);
+  }, [sessions, bookMilestones, ratingsByDate, frozenDateSet, settings.bookOrder]);
 
   const { daysInMonth, startDayOffset, monthName } = useMemo(() => {
     const m = safeCurrentDate.getMonth();
@@ -512,21 +544,41 @@ export const ReadingCalendar = ({
                 const totalDuration = dayEntry?.totalDuration || 0;
                 const dayRating = dayEntry?.dayRatingBadge || null;
 
+                const isFrozenDay = frozenDateSet.has(dateKey);
+                const hasReadingActivity =
+                  Boolean(coverUrl) || totalDuration > 0 || booksCount > 0;
+                const isFrozenWithoutReading = isFrozenDay && !hasReadingActivity;
+
                 const emoji = getDayEmoji(dayNumber, settings.themeId);
                 const isToday = dateKey === todayKey;
-                const badgeStyle = getDateBadgeStyle(totalDuration, isToday);
+                const badgeStyle = getDateBadgeStyle(
+                  totalDuration,
+                  isToday,
+                  isFrozenDay
+                );
 
                 return (
                   <button
                     key={dateKey}
                     type="button"
                     onClick={() => handleDayClick(dateKey, dayEntry)}
-                    className={`relative group aspect-3/4 rounded-xl border bg-[#1a1719]
+                    title={
+                      isFrozenWithoutReading
+                        ? `День заморожено (${dateKey})`
+                        : isFrozenDay
+                        ? `Читання та заморозка (${dateKey})`
+                        : undefined
+                    }
+                    className={`relative group aspect-3/4 rounded-xl border
                       flex flex-col items-center justify-center overflow-visible transition-all duration-200
                       hover:scale-105 cursor-pointer text-left ${
                         isToday
-                          ? "border-[#E51937] ring-2 ring-[#E51937]/40 shadow-lg shadow-[#E51937]/10"
-                          : "border-white/5 hover:border-white/10"
+                          ? "border-[#E51937] bg-[#1a1719] ring-2 ring-[#E51937]/40 shadow-lg shadow-[#E51937]/10"
+                          : isFrozenWithoutReading
+                          ? "border-sky-400/50 bg-sky-950/30 ring-1 ring-sky-400/20 hover:border-sky-300/70"
+                          : isFrozenDay
+                          ? "border-sky-400/45 bg-[#1a1719] hover:border-sky-300/60"
+                          : "border-white/5 bg-[#1a1719] hover:border-white/10"
                       }`}
                   >
                     <div className="relative w-full h-full rounded-xl overflow-hidden flex items-center justify-center">
@@ -541,12 +593,32 @@ export const ReadingCalendar = ({
                           fill
                           className="relative z-10 object-cover rounded-xl"
                         />
+                      ) : isFrozenWithoutReading ? (
+                        <div className="relative z-10 flex flex-col items-center justify-center gap-1 text-sky-300">
+                          <div className="flex items-center justify-center w-10 h-10 rounded-full bg-sky-400/10 border border-sky-400/20">
+                            <Snowflake className="w-5 h-5 text-sky-300" />
+                          </div>
+
+                          <span className="font-semibold tracking-tight text-sky-200 text-[9px]">
+                            Заморожено
+                          </span>
+                        </div>
                       ) : (
                         <span className="relative z-10 text-lg select-none opacity-75 group-hover:opacity-100 transition-opacity">
                           {emoji}
                         </span>
                       )}
                     </div>
+
+                    {isFrozenDay && coverUrl && (
+                      <span
+                        title="День заморожено"
+                        className="pointer-events-none z-20 top-1 left-1 absolute flex h-4.5 w-4.5 items-center justify-center
+                        rounded-full bg-sky-950/90 border border-sky-400/50 text-sky-300 shadow"
+                      >
+                        <Snowflake className="w-2.5 h-2.5" />
+                      </span>
+                    )}
 
                     {settings.showBadges && primaryBook?.isStartedOnDay && (
                       <span
@@ -599,6 +671,10 @@ export const ReadingCalendar = ({
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
+            <div className="flex items-center gap-1.5">
+              <span className="w-2.5 h-2.5 rounded-full bg-sky-400" />
+              <span>Заморозка</span>
+            </div>
             <div className="flex items-center gap-1.5">
               <span className="w-2.5 h-2.5 rounded-full bg-amber-500" />
               <span>1 сек+</span>

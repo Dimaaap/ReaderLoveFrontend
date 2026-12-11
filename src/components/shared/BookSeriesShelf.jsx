@@ -81,7 +81,7 @@ export const BookSeriesShelf = ({ shelf }) => {
                         return (
                             <Link
                                 key={book.id}
-                                href={`/books/${book.slug}`}
+                                href={`/book/${book.slug}`}
                                 className="group relative flex aspect-2/3 flex-col justify-between overflow-hidden rounded-xl border
                                 border-dashed border-zinc-700/80 bg-zinc-900/50 p-2.5 transition
                                 hover:border-zinc-500"

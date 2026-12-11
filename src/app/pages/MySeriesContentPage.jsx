@@ -1,8 +1,8 @@
 "use client";
 
 import { useAuth } from "@/hooks/useAuth";
-import { useState } from "react";
-import { useUserSeriesShelves } from "../../hooks/useBookSeries"
+import { useEffect, useRef, useState } from "react";
+import { useInfiniteUserSeriesShelves } from "../../hooks/useBookSeries"
 import { BookSeriesShelf, Sidebar } from "@/components";
 import { Layers, Search } from "lucide-react";
 import { withAuth } from "@/components/WithAuth";
@@ -12,13 +12,54 @@ function MySeriesContent () {
     
     const [onlyStarted, setOnlyStarted] = useState(true);
     const [searchQuery, setSearchQuery] = useState("");
+    const [debouncedSearch, setDebouncedSearch] = useState("");
+
+    const loadMoreRef = useRef(null);
+
+    useEffect(() => {
+        const timer = setTimeout(() => {
+            setDebouncedSearch(searchQuery)
+        }, 300);
+        return () => clearTimeout(timer);
+    }, [searchQuery])
 
     const username = user?.username;
     
-    const { data: shelves=[], isLoading, isError } = useUserSeriesShelves(username, { onlyStarted })
+    const { 
+        data, 
+        isLoading, isError, 
+        fetchNextPage, 
+        hasNextPage, 
+        isFetchingNextPage 
+    } = useInfiniteUserSeriesShelves(username, { 
+        onlyStarted,
+        search: debouncedSearch
+    })
 
-    const normalizedQuery = searchQuery.trim().toLowerCase();
-    const filteredShelves = normalizedQuery ? shelves.filter((shelf) => shelf.title?.toLowerCase().includes(normalizedQuery)) : shelves;
+    const shelves = data?.pages?.flat() ?? [];
+    
+    useEffect(() => {
+        const target = loadMoreRef.current;
+
+        if(!target || !hasNextPage) return;
+
+        const observer = new IntersectionObserver(
+            (entries) => {
+                const entry = entries[0];
+                if (entry?.isIntersecting && hasNextPage && !isFetchingNextPage) {
+                    fetchNextPage();
+                }
+            },
+            {
+                root: null,
+                rootMargin: "120px",
+                threshold: 0.1
+            }
+        )
+
+        observer.observe(target);
+        return () => observer.disconnect();
+    }, [hasNextPage, isFetchingNextPage, fetchNextPage, shelves.length])
 
     return (
         <div className="flex items-start gap-0 w-full bg-[#0D0B0C] min-h-[calc(100dvh-73px)] overflow-y-auto 
@@ -95,7 +136,7 @@ function MySeriesContent () {
                     </div>
                 ) }
 
-                { !isLoading && !isError && filteredShelves.length === 0 && (
+                { !isLoading && !isError && shelves.length === 0 && (
                     <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed 
                     border-zinc-800 py-14 px-6 text-center bg-[#141113]/60">
                         <p className="text-sm font-medium text-zinc-300">
@@ -117,11 +158,17 @@ function MySeriesContent () {
                     </div>
                 ) }
 
-                { !isLoading && !isError && filteredShelves.length > 0 && (
+                { !isLoading && !isError && shelves.length > 0 && (
                     <div className="flex flex-col gap-6">
-                        { filteredShelves.map((shelf) => (
+                        { shelves.map((shelf) => (
                             <BookSeriesShelf key={ shelf.id } shelf={ shelf } />
                         )) }
+
+                        <div ref={ loadMoreRef } className="h-4 w-full" />
+
+                        { isFetchingNextPage && (
+                            <div className="h-44 animate-pulse rounded-2xl border border-zinc-900 bg-[#141113]" />
+                        ) }
                     </div>
                 ) }
             </main>

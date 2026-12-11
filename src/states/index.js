@@ -32,3 +32,4 @@ export * from "./WhatsNewModalState"
 export * from "./SupportModalState"
 export * from "./CollectionModalState"
 export * from "./ChangeCoverModalState";
+export * from "./ReadingStreakService"

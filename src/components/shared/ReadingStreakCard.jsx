@@ -7,6 +7,7 @@ import { useCreateFreezeDay, useReadingStreak } from "../../hooks/useReadingStre
 import { CheckCircle2, Flame, Settings, Snowflake, Trophy } from "lucide-react";
 import StreakGoalModal from "../modals/StreakGoalModals";
 import { AllLinks } from "@/utils";
+import { STREAK_QUERY_KEY } from "@/hooks/useReadingSession";
 
 
 function getTodayIsolate() {
@@ -47,13 +48,24 @@ export const ReadingStreakCard = ({ compact=false }) => {
     const missedDays = Math.max(0, streak.missed_days ?? 0);
     const canFreezeMissed = Boolean(streak.can_freeze_missed) && missedDays > 0;
 
-    const handleFreezeToday = async () => {
-        if (freezesCount <= 0 || isFreezing) return;
+    const today = getTodayIsolate();
 
-        await createFreeze({ 
-            frozenDate: getTodayIsolate(),
-            source: "manual"
-        })
+    const isTodayFrozen = (streak?.freezes || []).some((freeze) => {
+        return freeze.frozen_date?.slice(0, 10) === today;
+    })
+
+    const handleFreezeToday = async () => {
+        if (freezesCount <= 0 || isFreezing || isTodayFrozen || streak.is_goal_completed_today) return;
+
+        try {
+            await createFreeze({ 
+                frozenDate: today,
+                source: "manual"
+            })    
+        } catch (err) {
+            console.error("Не вдалось заморозити день: ", error)
+        }
+        
     }
 
     const handleRecoverMissedDays = async () => {
@@ -71,6 +83,27 @@ export const ReadingStreakCard = ({ compact=false }) => {
 
             if (response.ok) {
                 await queryClient.invalidateQueries({ queryKey: ["reading-streak"] })
+            }
+        } finally {
+            setIsRecovering(false)
+        }
+    }
+
+    const handleResetStreak = async () => {
+        if (isRecovering) return;
+
+        setIsRecovering(true);
+        try {
+            const response = await fetch(AllLinks.readingStreaks.RESET_STREAK, {
+                method: "POST",
+                credentials: "include",
+                headers: {
+                    "Content-Type": "application/json"
+                }
+            })
+
+            if (response.ok) {
+                await queryClient.invalidateQueries({ queryKey: STREAK_QUERY_KEY })
             }
         } finally {
             setIsRecovering(false)
@@ -104,15 +137,28 @@ export const ReadingStreakCard = ({ compact=false }) => {
                 </div>
 
                 { canFreezeMissed && (
-                    <button
-                        type="button"
-                        disabled={ isRecovering }
-                        onClick={ handleRecoverMissedDays }
-                        className="w-full rounded-lg border border-sky-400/25 bg-sky-500/15 px-2 py-1 text-[11px] font-medium
-                        text-sky-200 transition hover:bg-sky-500/25 disabled:opacity-50"
-                    >
-                        { isRecovering ? "Заморожуємо..." : `   Заморозити пропущені (${missedDays} дн.)` }
-                    </button>
+                    <div className="flex items-center gap-2">
+                        <button
+                            type="button"
+                            disabled={ isRecovering }
+                            onClick={ handleRecoverMissedDays }
+                            className="rounded-lg border border-sky-400/25 bg-sky-500/15 px-2.5 py-1 text-[11px] font-medium
+                            text-sky-200 transition hover:bg-sky-500/25 disabled:opacity-50 cursor-pointer"
+                        >
+                            { isRecovering ? "Заморожуємо..." : `   Заморозити пропущені (${missedDays} дн.)` }
+                        </button>
+
+                        <button
+                            type="button"
+                            disabled={ isRecovering }
+                            onClick={ handleResetStreak }
+                            className="rounded-lg border border-zinc-700 bg-zinc-900/80 px-2 py-1 text-[11px] font-medium
+                            text-zinc-400 transition hover:border-zinc-600 hover:text-white disabled:opacity-50 cursor-pointer"
+                        >
+                            Скинути
+                        </button>    
+                    </div>
+                    
                 ) }
 
                 <StreakGoalModal 
@@ -128,6 +174,7 @@ export const ReadingStreakCard = ({ compact=false }) => {
         <>
             <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2.5 rounded-xl border border-zinc-800/80
             bg-[#141113] px-4 py-2.5 text-xs text-zinc-200">
+                { console.log(streak) }
                 <div className="flex items-center gap-2.5">
                     <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-amber-500/15 text-amber-400">
                         <Flame className="h-4 w-4" />
@@ -196,13 +243,18 @@ export const ReadingStreakCard = ({ compact=false }) => {
                     ) }
 
                     { !streak.is_goal_completed_today && freezesCount > 0 && (
-                        <button className="rounded-lg border border-sky-400/25 bg-sky-500/10 px-2 py-1
-                        text-[11px] font-medium text-sky-200 transition hover:bg-sky-500/20 disabled:opacity-50"
+                        <button 
                         type="button"
-                        disabled={ isFreezing }
+                        disabled={ isFreezing || isTodayFrozen || freezesCount <= 0 }
+                        className={`rounded-lg border px-2 py-1 text-[11px] font-medium transition disabled:cursor-not-allowed
+                        disabled:opacity-60 ${
+                            isTodayFrozen
+                                ? "border-sky-400/20 bg-sky-500/15 text-sky-300"
+                                : "border-sky-400/25 bg-sky-500/10 text-sky-200 hover:bg-sky-500/20"
+                        }`}
                         onClick={ handleFreezeToday }
                         >
-                            { isFreezing ? "..." : "Заморозити" }
+                            { isTodayFrozen ? "Вже заморожено" : isFreezing ? "..." : "Заморозити" }
                         </button>
                     ) }
 
